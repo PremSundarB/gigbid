@@ -10,7 +10,7 @@ say how; each is under 110 characters. Pick 3–4.
 5. Raised project-browse throughput 91% under k6 load (908 to 1,731 req/s) by removing an in-memory sort
 6. Pushed live bid updates to 1,000 WebSocket clients at 25 ms p95 with 100% delivery via Socket.IO rooms
 7. Sustained 1,479 bids/s at 41 ms p95 with zero errors on a single Node.js process in k6 load tests
-8. Reached 97% line coverage with 60 Jest and Supertest tests on in-memory MongoDB in a 53-second CI run
+8. Reached 97% line coverage with 60 Jest and Supertest tests on in-memory MongoDB in a 46-second CI run
 
 **Tech stack line:**
 Node.js, TypeScript, Express, MongoDB (Mongoose), Socket.IO, React, zod, JWT, Jest, Supertest,
@@ -32,4 +32,5 @@ mongodb-memory-server, Docker Compose, GitHub Actions, k6
 - **Bullets 5–7** ran on one Apple M4 laptop, with k6, the API and MongoDB in Docker side by side and 50
   virtual users with no think time. The single Node process was the bottleneck: one core at 100%.
 - **Bullet 6:** all 1,000 clients ran in one test process, so the latency is an upper bound.
-- **Bullet 8:** the first CI run, with cold caches; exact line coverage is 96.95%.
+- **Bullet 8:** a CI run with warm npm and MongoDB-binary caches (the first, cold run took 53 s); exact
+  line coverage is 96.95%.

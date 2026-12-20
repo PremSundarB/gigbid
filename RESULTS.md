@@ -28,7 +28,7 @@ docker compose down -v && BID_RATE_LIMIT_PER_MINUTE=1000000 docker compose up -d
 | 5 | Bid accepted → update received, 1,000 socket clients | **p50 14 ms, p95 25 ms**; 30,000 / 30,000 delivered | `scripts/measure.sh fanout` |
 | 6 | Browse query time, 500k projects, before → after indexes | **109.0 → 1.66 ms (−98.5%)**, documents examined 500,000 → 20 | `api/bench/index-benchmark.ts` |
 | 7 | Tests and coverage | **60 tests** (18 unit, 42 integration), **96.95% lines** | `scripts/test_metrics.sh` |
-| 8 | CI pipeline duration (GitHub Actions) | **53 s** (first run, cold caches) | `scripts/ci_duration.sh` |
+| 8 | CI pipeline duration (GitHub Actions) | **46 s** with warm caches (53 s cold) | `scripts/ci_duration.sh` |
 
 Script outputs are written to `scripts/out/*.json`, which git ignores.
 
@@ -266,6 +266,7 @@ scripts/ci_duration.sh
 | Run | Caches | Wall clock | Result |
 |---|---|---|---|
 | First push (`194f72e`) | cold | 53 s | success |
+| Docs push (`23995d5`) | npm and MongoDB binary caches restored | 46 s | success |
 
 The workflow runs two jobs in parallel:
 
