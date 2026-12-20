@@ -23,17 +23,29 @@ export interface Page<T> {
   total: number;
 }
 
-const SORT_SPECS = {
+export const SORT_SPECS = {
   deadline: { deadline: 1, _id: 1 },
   newest: { createdAt: -1, _id: -1 },
   budget: { budgetMaxCents: -1, _id: 1 },
 } as const;
 
 /** Inclusion projection for views. Bids are never listed; a viewer's own bid is added with $elemMatch. */
-const VIEW_FIELDS = {
+export const VIEW_FIELDS = {
   sellerId: 1, title: 1, requirements: 1, budgetMinCents: 1, budgetMaxCents: 1, deadline: 1, status: 1,
   bidCount: 1, lowestBidCents: 1, winner: 1, createdAt: 1,
 } as const;
+
+/** Open projects that still accept bids, optionally overlapping a budget range. Shared with the index benchmark. */
+export function browseFilter(query: Pick<BrowseQuery, 'minBudgetCents' | 'maxBudgetCents'>, now: Date) {
+  const filter: Record<string, unknown> = { status: 'OPEN', deadline: { $gt: now } };
+  if (query.minBudgetCents !== undefined) {
+    filter.budgetMaxCents = { $gte: query.minBudgetCents };
+  }
+  if (query.maxBudgetCents !== undefined) {
+    filter.budgetMinCents = { $lte: query.maxBudgetCents };
+  }
+  return filter;
+}
 
 export class ProjectService {
   async create(sellerId: string, input: CreateProjectInput, now = new Date()): Promise<ProjectView> {
@@ -48,13 +60,7 @@ export class ProjectService {
 
   /** Open projects that still accept bids, with optional budget-overlap filter, sort and pagination. */
   async browse(query: BrowseQuery, now = new Date()): Promise<Page<ProjectView>> {
-    const filter: Record<string, unknown> = { status: 'OPEN', deadline: { $gt: now } };
-    if (query.minBudgetCents !== undefined) {
-      filter.budgetMaxCents = { $gte: query.minBudgetCents };
-    }
-    if (query.maxBudgetCents !== undefined) {
-      filter.budgetMinCents = { $lte: query.maxBudgetCents };
-    }
+    const filter = browseFilter(query, now);
     const [items, total] = await Promise.all([
       Project.find(filter)
         .select(VIEW_FIELDS)
