@@ -19,12 +19,12 @@ let closeIo: () => Promise<void>;
 
 beforeAll(async () => {
   await connectTestDb();
-  httpServer = createServer();
-  const { io, events } = createSocketServer(httpServer);
+  const { io, events } = createSocketServer();
   closeIo = () => io.close();
   app = createApp(testConfig(), events);
   auctions = new AuctionService(events);
-  httpServer.on('request', app);
+  httpServer = createServer(app);
+  io.attach(httpServer);
   await new Promise<void>((resolve) => httpServer.listen(0, resolve));
   url = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 });

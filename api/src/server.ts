@@ -14,9 +14,9 @@ export interface RunningServer {
 /** Wires HTTP, Socket.IO, MongoDB and the auction closer together and starts listening. */
 export async function startServer(config: Config): Promise<RunningServer> {
   await mongoose.connect(config.MONGO_URL);
-  const httpServer = createServer();
-  const { io, events } = createSocketServer(httpServer);
-  httpServer.on('request', createApp(config, events));
+  const { io, events } = createSocketServer();
+  const httpServer = createServer(createApp(config, events));
+  io.attach(httpServer);
   const stopCloser = startAuctionCloser(new AuctionService(events), config.CLOSER_INTERVAL_MS);
   await new Promise<void>((resolve) => httpServer.listen(config.PORT, resolve));
 

@@ -35,6 +35,14 @@ const register = async (role: string) =>
   (await post('/api/auth/register', { name: role, email: `${randomUUID()}@example.com`, password: 'password-123', role })).body.token;
 
 describe('running server end to end', () => {
+  it('serves the Socket.IO long-polling handshake without Express also answering the request', async () => {
+    const res = await fetch(`${base}/socket.io/?EIO=4&transport=polling`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toMatch(/^0\{"sid":/);
+    const health = await fetch(`${base}/api/health`);
+    expect(health.status).toBe(200);
+  });
+
   it('the background closer ends the auction at its deadline and pushes the winner over WebSocket', async () => {
     const sellerToken = await register('SELLER');
     const freelancerToken = await register('FREELANCER');
