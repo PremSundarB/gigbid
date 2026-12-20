@@ -43,13 +43,19 @@ const projectSchema = new Schema(
   { timestamps: true },
 );
 
-// Indexes follow the ESR rule (Equality, Sort, Range). Measured in scripts/index-benchmark.
-// Browse open projects by soonest deadline, optionally filtered by budget; also the closer's due query.
-projectSchema.index({ status: 1, deadline: 1, budgetMaxCents: 1, budgetMinCents: 1 }, { name: 'browse_by_deadline' });
+// Indexes follow the ESR rule (Equality, Sort, Range); measured by api/bench/index-benchmark.ts.
+// Each browse index holds the full sort key, including the _id tie-breaker, right after status. MongoDB can then
+// walk the index in order and stop after one page instead of sorting every open project in memory. The fields
+// after the sort key are filtered inside the index, so non-matching projects are skipped without a fetch.
+// Browse by soonest deadline, optionally filtered by budget; also the closer's due query.
+projectSchema.index(
+  { status: 1, deadline: 1, _id: 1, budgetMaxCents: 1, budgetMinCents: 1 },
+  { name: 'browse_by_deadline' },
+);
 // Browse newest first.
-projectSchema.index({ status: 1, createdAt: -1 }, { name: 'browse_newest' });
+projectSchema.index({ status: 1, createdAt: -1, _id: -1, deadline: 1 }, { name: 'browse_newest' });
 // Browse by highest budget.
-projectSchema.index({ status: 1, budgetMaxCents: -1 }, { name: 'browse_by_budget' });
+projectSchema.index({ status: 1, budgetMaxCents: -1, _id: 1, deadline: 1 }, { name: 'browse_by_budget' });
 // "My projects" for a seller.
 projectSchema.index({ sellerId: 1, createdAt: -1 }, { name: 'seller_projects' });
 // "My bids" for a freelancer (multikey index on the embedded array).
